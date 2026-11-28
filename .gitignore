@@ -1,0 +1,17 @@
+# Compiled class files
+target/
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Maven
+*.jar
+!src/
+
+# Logs
+*.log
