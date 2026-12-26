@@ -8,7 +8,12 @@ import com.eventmanager.utils.ValidationUtils;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -199,7 +204,9 @@ public class EventsPanel extends JPanel {
         recCard.setLayout(new BorderLayout(8, 6));
         recCard.setBorder(new EmptyBorder(8, 12, 8, 12));
 
-        JLabel title = new JLabel("✨ Recommandé pour vous (selon vos préférences)");
+        JLabel title = new JLabel("Recommandé pour vous (selon vos préférences)");
+        title.setIcon(UIUtils.createIcon("sparkle", UIUtils.PURPLE_TEXT, 14));
+        title.setIconTextGap(6);
         title.setFont(UIUtils.fontSmallBold());
         title.setForeground(UIUtils.PURPLE_TEXT);
 
@@ -272,26 +279,57 @@ public class EventsPanel extends JPanel {
      * titre + date/salle + prix/places + actions — tout tient dans 220×185px.
      */
     private JPanel createEventCard(Event ev) {
+        BufferedImage coverImg = UIUtils.loadEventCoverImage(ev.getImage(), 220, 92);
+        boolean hasImage = coverImg != null;
+
         UIUtils.RoundedPanel card = new UIUtils.RoundedPanel(10, Color.WHITE, UIUtils.BORDER_COLOR);
         card.setLayout(new BorderLayout(0, 0));
-        card.setPreferredSize(new Dimension(220, 180));
+        card.setPreferredSize(new Dimension(220, hasImage ? 244 : 180));
 
-        // ── Bannière colorée fine (28px) avec badge catégorie à gauche et statut à droite ──
+        // ── Bannière : image de l'événement si disponible, sinon bannière colorée fine ──
         Color bannerBg = UIUtils.getCategoryBgColor(ev.getCategoryName());
         Color bannerFg = UIUtils.getCategoryTextColor(ev.getCategoryName());
-        JPanel banner = new JPanel(new BorderLayout(4, 0));
-        banner.setBackground(bannerBg);
-        banner.setBorder(new EmptyBorder(4, 8, 4, 8));
-        banner.setPreferredSize(new Dimension(220, 28));
+        JPanel banner = new JPanel(new BorderLayout(4, 0)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (coverImg != null) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setClip(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight() + 10, 10, 10));
+                    g2.drawImage(coverImg, 0, 0, getWidth(), getHeight(), null);
+                    GradientPaint shade = new GradientPaint(
+                            0, 0, new Color(0, 0, 0, 120),
+                            0, 42, new Color(0, 0, 0, 0)
+                    );
+                    g2.setPaint(shade);
+                    g2.fillRect(0, 0, getWidth(), 42);
+                    g2.dispose();
+                }
+            }
+        };
+        if (hasImage) {
+            banner.setOpaque(false);
+            banner.setBorder(new EmptyBorder(6, 8, 6, 8));
+            banner.setPreferredSize(new Dimension(220, 92));
+        } else {
+            banner.setBackground(bannerBg);
+            banner.setBorder(new EmptyBorder(4, 8, 4, 8));
+            banner.setPreferredSize(new Dimension(220, 28));
+        }
 
         JLabel catLbl = new JLabel(ev.getCategoryName() != null ? ev.getCategoryName() : "");
         catLbl.setFont(new Font(UIUtils.fontSmall().getFamily(), Font.BOLD, 10));
-        catLbl.setForeground(bannerFg);
+        catLbl.setForeground(hasImage ? Color.WHITE : bannerFg);
+        catLbl.setVerticalAlignment(SwingConstants.TOP);
 
         JLabel statusLbl = UIUtils.createStatusBadge(ev.getStatus());
 
-        banner.add(catLbl, BorderLayout.WEST);
-        banner.add(statusLbl, BorderLayout.EAST);
+        JPanel topRow = new JPanel(new BorderLayout(4, 0));
+        topRow.setOpaque(false);
+        topRow.add(catLbl, BorderLayout.WEST);
+        topRow.add(statusLbl, BorderLayout.EAST);
+        banner.add(topRow, BorderLayout.NORTH);
 
         // ── Corps central ──
         JPanel body = new JPanel();
@@ -307,14 +345,18 @@ public class EventsPanel extends JPanel {
         titleLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // Date + heure
-        JLabel dateLbl = new JLabel("📅 " + ev.getDate() + "  " + ev.getTime());
+        JLabel dateLbl = new JLabel(ev.getDate() + "  " + ev.getTime());
+        dateLbl.setIcon(UIUtils.createIcon("calendar", UIUtils.TEXT_SECONDARY, 12));
+        dateLbl.setIconTextGap(5);
         dateLbl.setFont(new Font(UIUtils.fontSmall().getFamily(), Font.PLAIN, 10));
         dateLbl.setForeground(UIUtils.TEXT_SECONDARY);
         dateLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // Lieu
         String salleTxt = ev.getSalleName() != null ? ev.getSalleName() : "";
-        JLabel salleLbl = new JLabel("📍 " + salleTxt);
+        JLabel salleLbl = new JLabel(salleTxt);
+        salleLbl.setIcon(UIUtils.createIcon("location", UIUtils.TEXT_SECONDARY, 12));
+        salleLbl.setIconTextGap(5);
         salleLbl.setFont(new Font(UIUtils.fontSmall().getFamily(), Font.PLAIN, 10));
         salleLbl.setForeground(UIUtils.TEXT_SECONDARY);
         salleLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -382,17 +424,32 @@ public class EventsPanel extends JPanel {
     }
 
     private void openDetailsDialog(Event ev) {
+        BufferedImage detailImg = UIUtils.loadEventCoverImage(ev.getImage(), 400, 150);
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Détails de l'événement", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(440, 380);
+        dialog.setSize(440, detailImg != null ? 530 : 380);
         dialog.setLocationRelativeTo(this);
 
         JPanel panel = new JPanel(new BorderLayout(0, 10));
         panel.setBackground(Color.WHITE);
         panel.setBorder(new EmptyBorder(16, 20, 16, 20));
 
+        JPanel topBlock = new JPanel();
+        topBlock.setLayout(new BoxLayout(topBlock, BoxLayout.Y_AXIS));
+        topBlock.setOpaque(false);
+
+        if (detailImg != null) {
+            JLabel imgLbl = new JLabel(new ImageIcon(detailImg));
+            imgLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+            imgLbl.setBorder(BorderFactory.createLineBorder(UIUtils.BORDER_COLOR));
+            topBlock.add(imgLbl);
+            topBlock.add(Box.createVerticalStrut(10));
+        }
+
         JLabel title = new JLabel(ev.getTitle());
         title.setFont(UIUtils.fontSection());
         title.setForeground(UIUtils.TEXT_DARK);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        topBlock.add(title);
 
         JPanel details = new JPanel(new GridLayout(0, 2, 8, 6));
         details.setOpaque(false);
@@ -432,7 +489,7 @@ public class EventsPanel extends JPanel {
             bottom.add(bookBtn);
         }
 
-        panel.add(title, BorderLayout.NORTH);
+        panel.add(topBlock, BorderLayout.NORTH);
         panel.add(center, BorderLayout.CENTER);
         panel.add(bottom, BorderLayout.SOUTH);
 
@@ -496,8 +553,74 @@ public class EventsPanel extends JPanel {
         JComboBox<String> statusBox = UIUtils.createStyledComboBox();
         for (String st : new String[]{"Disponible", "Complet", "Annulé", "Terminé"}) statusBox.addItem(st);
 
-        JTextField imageField = UIUtils.createStyledTextField(12);
-        imageField.setText("default_event.png");
+        final File[] chosenImageFile = {null};
+        final String[] currentImagePath = {isEdit && existing.getImage() != null && !existing.getImage().isBlank()
+                ? existing.getImage() : "default_event.png"};
+
+        JLabel imagePreview = new JLabel();
+        imagePreview.setPreferredSize(new Dimension(72, 48));
+        imagePreview.setHorizontalAlignment(SwingConstants.CENTER);
+        imagePreview.setBorder(BorderFactory.createLineBorder(UIUtils.BORDER_COLOR));
+        imagePreview.setOpaque(true);
+        imagePreview.setBackground(UIUtils.BG_COLOR);
+
+        JLabel imageNameLbl = new JLabel();
+        imageNameLbl.setFont(UIUtils.fontSmall());
+        imageNameLbl.setForeground(UIUtils.TEXT_SECONDARY);
+
+        Runnable refreshPreview = () -> {
+            BufferedImage thumb = chosenImageFile[0] != null
+                    ? UIUtils.loadEventCoverImage(chosenImageFile[0].getAbsolutePath(), 72, 48)
+                    : UIUtils.loadEventCoverImage(currentImagePath[0], 72, 48);
+            if (thumb != null) {
+                imagePreview.setIcon(new ImageIcon(thumb));
+            } else {
+                imagePreview.setIcon(UIUtils.createIcon("image", UIUtils.TEXT_SECONDARY, 20));
+            }
+            if (chosenImageFile[0] != null) {
+                imageNameLbl.setText(chosenImageFile[0].getName());
+            } else if ("default_event.png".equalsIgnoreCase(currentImagePath[0])) {
+                imageNameLbl.setText("Aucune image choisie");
+            } else {
+                imageNameLbl.setText(new File(currentImagePath[0]).getName());
+            }
+        };
+
+        JButton chooseImgBtn = UIUtils.createSecondaryButton("Choisir une image...");
+        chooseImgBtn.setIcon(UIUtils.createIcon("image", UIUtils.TEXT_DARK, 14));
+        chooseImgBtn.setIconTextGap(6);
+        chooseImgBtn.setFont(UIUtils.fontSmallBold());
+        chooseImgBtn.addActionListener(e -> {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("Choisir une image pour l'événement");
+            chooser.setAcceptAllFileFilterUsed(false);
+            chooser.setFileFilter(new FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP, WEBP)", "png", "jpg", "jpeg", "gif", "bmp", "webp"));
+            if (chooser.showOpenDialog(dialog) == JFileChooser.APPROVE_OPTION) {
+                chosenImageFile[0] = chooser.getSelectedFile();
+                refreshPreview.run();
+            }
+        });
+
+        JButton clearImgBtn = UIUtils.createSecondaryButton("Effacer");
+        clearImgBtn.setFont(UIUtils.fontSmall());
+        clearImgBtn.addActionListener(e -> {
+            chosenImageFile[0] = null;
+            currentImagePath[0] = "default_event.png";
+            refreshPreview.run();
+        });
+
+        JPanel imagePickerPanel = new JPanel(new BorderLayout(8, 4));
+        imagePickerPanel.setOpaque(false);
+        JPanel imageBtns = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        imageBtns.setOpaque(false);
+        imageBtns.add(chooseImgBtn);
+        imageBtns.add(clearImgBtn);
+        JPanel imageRight = new JPanel(new BorderLayout(0, 4));
+        imageRight.setOpaque(false);
+        imageRight.add(imageBtns, BorderLayout.NORTH);
+        imageRight.add(imageNameLbl, BorderLayout.SOUTH);
+        imagePickerPanel.add(imagePreview, BorderLayout.WEST);
+        imagePickerPanel.add(imageRight, BorderLayout.CENTER);
 
         if (isEdit) {
             titleField.setText(existing.getTitle());
@@ -507,7 +630,6 @@ public class EventsPanel extends JPanel {
             priceField.setText(String.valueOf(existing.getPrice()));
             seatsField.setText(String.valueOf(existing.getAvailableSeats()));
             statusBox.setSelectedItem(existing.getStatus());
-            imageField.setText(existing.getImage());
             for (int i = 0; i < catBox.getItemCount(); i++) {
                 if (catBox.getItemAt(i).getId() == existing.getCategoryId()) {
                     catBox.setSelectedIndex(i);
@@ -521,6 +643,7 @@ public class EventsPanel extends JPanel {
                 }
             }
         }
+        refreshPreview.run();
 
         int row = 0;
         addFormRow(form, gbc, row++, "Titre *", titleField);
@@ -532,7 +655,7 @@ public class EventsPanel extends JPanel {
         addFormRow(form, gbc, row++, "Prix (DH) *", priceField);
         addFormRow(form, gbc, row++, "Places disponibles *", seatsField);
         addFormRow(form, gbc, row++, "Statut", statusBox);
-        addFormRow(form, gbc, row++, "Image", imageField);
+        addFormRow(form, gbc, row++, "Image", imagePickerPanel);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
@@ -588,7 +711,17 @@ public class EventsPanel extends JPanel {
             ev.setCategoryId(cat.getId());
             ev.setSalleId(salle.getId());
             ev.setStatus((String) statusBox.getSelectedItem());
-            ev.setImage(imageField.getText().trim());
+            if (chosenImageFile[0] != null) {
+                try {
+                    ev.setImage(UIUtils.saveEventImage(chosenImageFile[0]));
+                } catch (IOException ex) {
+                    JOptionPane.showMessageDialog(dialog, "Impossible de copier l'image : " + ex.getMessage(),
+                            "Erreur", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+            } else {
+                ev.setImage(currentImagePath[0]);
+            }
 
             try {
                 if (isEdit) {

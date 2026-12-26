@@ -120,7 +120,9 @@ public class TicketCheckInDialog extends JDialog {
             resultCard.setVisible(true);
 
             if (tk == null) {
-                resultStatusLabel.setText("❌ BILLET INTROUVABLE");
+                resultStatusLabel.setText("BILLET INTROUVABLE");
+                resultStatusLabel.setIcon(UIUtils.createIcon("error", UIUtils.RED_TEXT, 16));
+                resultStatusLabel.setIconTextGap(6);
                 resultStatusLabel.setForeground(UIUtils.RED_TEXT);
                 holderLabel.setText("Code inconnu : " + code);
                 eventLabel.setText("Vérifiez la saisie.");
@@ -134,13 +136,19 @@ public class TicketCheckInDialog extends JDialog {
 
             String result = ticketDAO.checkInTicket(code);
             if ("VALIDE".equals(result)) {
-                resultStatusLabel.setText(" ACCÈS AUTORISÉ (Statut passé à USED)");
+                resultStatusLabel.setText("ACCÈS AUTORISÉ (Statut passé à USED)");
+                resultStatusLabel.setIcon(UIUtils.createIcon("check", UIUtils.GREEN_TEXT, 16));
+                resultStatusLabel.setIconTextGap(6);
                 resultStatusLabel.setForeground(UIUtils.GREEN_TEXT);
             } else if ("DEJA_UTILISE".equals(result)) {
-                resultStatusLabel.setText("⛔ REFUS : BILLET DÉJÀ UTILISÉ");
+                resultStatusLabel.setText("REFUS : BILLET DÉJÀ UTILISÉ");
+                resultStatusLabel.setIcon(UIUtils.createIcon("ban", UIUtils.RED_TEXT, 16));
+                resultStatusLabel.setIconTextGap(6);
                 resultStatusLabel.setForeground(UIUtils.RED_TEXT);
             } else {
-                resultStatusLabel.setText("❌ REFUS : BILLET ANNULÉ");
+                resultStatusLabel.setText("REFUS : BILLET ANNULÉ");
+                resultStatusLabel.setIcon(UIUtils.createIcon("error", UIUtils.RED_TEXT, 16));
+                resultStatusLabel.setIconTextGap(6);
                 resultStatusLabel.setForeground(UIUtils.RED_TEXT);
             }
         } catch (SQLException ex) {

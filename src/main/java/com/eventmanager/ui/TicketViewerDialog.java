@@ -123,7 +123,9 @@ public class TicketViewerDialog extends JDialog {
         // Bouton d'impression / export PDF direct à droite (Idée 1)
         JPanel rightAction = new JPanel(new GridBagLayout());
         rightAction.setOpaque(false);
-        JButton printBtn = UIUtils.createSecondaryButton("🖨️ Imprimer / PDF");
+        JButton printBtn = UIUtils.createSecondaryButton("Imprimer / PDF");
+        printBtn.setIcon(UIUtils.createIcon("print", UIUtils.TEXT_DARK, 14));
+        printBtn.setIconTextGap(6);
         printBtn.setFont(UIUtils.fontSmallBold());
         printBtn.addActionListener(e -> TicketPrintUtils.printTicket(tk));
         rightAction.add(printBtn);

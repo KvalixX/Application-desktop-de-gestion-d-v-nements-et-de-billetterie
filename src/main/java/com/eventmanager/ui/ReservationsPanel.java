@@ -97,10 +97,14 @@ public class ReservationsPanel extends JPanel {
         JPanel actionsBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         actionsBar.setOpaque(false);
 
-        JButton qrBtn = UIUtils.createPrimaryButton("🎟️ Afficher Billets / QR Code");
+        JButton qrBtn = UIUtils.createPrimaryButton("Afficher Billets / QR Code");
+        qrBtn.setIcon(UIUtils.createIcon("tickets", Color.WHITE, 14));
+        qrBtn.setIconTextGap(6);
         qrBtn.addActionListener(e -> viewQRTickets());
 
-        JButton exportBtn = UIUtils.createSecondaryButton("📊 Exporter CSV / Excel");
+        JButton exportBtn = UIUtils.createSecondaryButton("Exporter CSV / Excel");
+        exportBtn.setIcon(UIUtils.createIcon("export", UIUtils.TEXT_DARK, 14));
+        exportBtn.setIconTextGap(6);
         exportBtn.addActionListener(e -> com.eventmanager.utils.ExportUtils.exportTableToCSV(table, "Reservations_EventManager"));
 
         JButton viewBtn = UIUtils.createSecondaryButton("Détails");

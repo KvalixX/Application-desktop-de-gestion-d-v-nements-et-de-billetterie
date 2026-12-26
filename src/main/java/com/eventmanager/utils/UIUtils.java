@@ -6,9 +6,17 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import javax.imageio.ImageIO;
 
 /**
  * Classe utilitaire centralisant le design moderne, compact et optimisé pour tout écran.
@@ -321,6 +329,13 @@ public class UIUtils {
                         g2.drawLine(p, p + 2, p + s / 2, p);
                         g2.drawLine(p + s / 2, p, p + s, p + 2);
                         break;
+                    case "categories":
+                        g2.drawRoundRect(p, p, s / 2 - 1, s / 2 - 1, 2, 2);
+                        g2.drawRoundRect(p + s / 2 + 1, p, s / 2 - 1, s / 2 - 1, 2, 2);
+                        g2.drawRoundRect(p, p + s / 2 + 1, s / 2 - 1, s / 2 - 1, 2, 2);
+                        g2.drawLine(p + s / 2 + 1, p + s / 2 + 3, p + s, p + s / 2 + 3);
+                        g2.drawLine(p + s / 2 + 1, p + s - 2, p + s, p + s - 2);
+                        break;
                     case "reports":
                         g2.drawLine(p, p + s, p + s, p + s);
                         g2.drawRect(p + 1, p + s / 2, 2, s / 2);
@@ -344,6 +359,52 @@ public class UIUtils {
                     case "help":
                         g2.drawOval(p, p, s, s);
                         g2.drawLine(p + s / 2, p + s - 3, p + s / 2, p + s - 3);
+                        break;
+                    case "location":
+                        g2.drawOval(p + 2, p, s - 4, s - 4);
+                        g2.drawLine(p + 3, p + s - 5, p + s / 2, p + s);
+                        g2.drawLine(p + s - 3, p + s - 5, p + s / 2, p + s);
+                        g2.fillOval(p + s / 2 - 1, p + s / 2 - 3, 3, 3);
+                        break;
+                    case "sparkle":
+                        g2.drawLine(p + s / 2, p, p + s / 2, p + s);
+                        g2.drawLine(p, p + s / 2, p + s, p + s / 2);
+                        g2.drawLine(p + 2, p + 2, p + s - 2, p + s - 2);
+                        g2.drawLine(p + s - 2, p + 2, p + 2, p + s - 2);
+                        break;
+                    case "export":
+                        g2.drawLine(p + s / 2, p, p + s / 2, p + s - 4);
+                        g2.drawLine(p + s / 2 - 3, p + 3, p + s / 2, p);
+                        g2.drawLine(p + s / 2 + 3, p + 3, p + s / 2, p);
+                        g2.drawLine(p + 1, p + s - 3, p + 1, p + s);
+                        g2.drawLine(p + 1, p + s, p + s - 1, p + s);
+                        g2.drawLine(p + s - 1, p + s - 3, p + s - 1, p + s);
+                        break;
+                    case "print":
+                        g2.drawRect(p + 2, p, s - 4, 4);
+                        g2.drawRoundRect(p, p + 4, s, s - 7, 2, 2);
+                        g2.drawRect(p + 2, p + s - 4, s - 4, 4);
+                        break;
+                    case "check":
+                        g2.drawOval(p, p, s, s);
+                        g2.drawLine(p + 3, p + s / 2, p + s / 2 - 1, p + s - 4);
+                        g2.drawLine(p + s / 2 - 1, p + s - 4, p + s - 3, p + 4);
+                        break;
+                    case "error":
+                        g2.drawOval(p, p, s, s);
+                        g2.drawLine(p + 4, p + 4, p + s - 4, p + s - 4);
+                        g2.drawLine(p + s - 4, p + 4, p + 4, p + s - 4);
+                        break;
+                    case "ban":
+                        g2.drawOval(p, p, s, s);
+                        g2.drawLine(p + 3, p + s - 3, p + s - 3, p + 3);
+                        break;
+                    case "image":
+                        g2.drawRoundRect(p, p + 1, s, s - 2, 2, 2);
+                        g2.drawOval(p + 2, p + 3, 3, 3);
+                        g2.drawLine(p + 1, p + s - 2, p + s / 2 - 1, p + s / 2);
+                        g2.drawLine(p + s / 2 - 1, p + s / 2, p + s / 2 + 2, p + s - 3);
+                        g2.drawLine(p + s / 2 + 2, p + s - 3, p + s - 1, p + s / 2 + 1);
                         break;
                     default:
                         g2.drawOval(p, p, s, s);
@@ -386,5 +447,61 @@ public class UIUtils {
         banner.add(top, BorderLayout.NORTH);
 
         return banner;
+    }
+
+    /**
+     * Copie un fichier image choisi par l'utilisateur dans le dossier local "images/events/"
+     * et retourne le chemin relatif à enregistrer en base de données.
+     */
+    public static String saveEventImage(File sourceFile) throws IOException {
+        Path destDir = Paths.get("images", "events");
+        Files.createDirectories(destDir);
+        String originalName = sourceFile.getName().replaceAll("[^a-zA-Z0-9._-]", "_");
+        String fileName = System.currentTimeMillis() + "_" + originalName;
+        Path destPath = destDir.resolve(fileName);
+        Files.copy(sourceFile.toPath(), destPath, StandardCopyOption.REPLACE_EXISTING);
+        return "images/events/" + fileName;
+    }
+
+    /**
+     * Charge une image d'événement depuis le disque ou les ressources et la redimensionne
+     * en mode "cover" (remplit targetW x targetH sans déformation). Retourne null si introuvable.
+     */
+    public static BufferedImage loadEventCoverImage(String imagePath, int targetW, int targetH) {
+        if (imagePath == null || imagePath.isBlank() || "default_event.png".equalsIgnoreCase(imagePath.trim())) {
+            return null;
+        }
+        try {
+            BufferedImage src = null;
+            File f = new File(imagePath.trim());
+            if (f.exists() && f.isFile()) {
+                src = ImageIO.read(f);
+            } else {
+                var res = UIUtils.class.getResource("/images/" + imagePath.trim());
+                if (res != null) {
+                    src = ImageIO.read(res);
+                }
+            }
+            if (src == null || src.getWidth() <= 0 || src.getHeight() <= 0) {
+                return null;
+            }
+
+            double scale = Math.max((double) targetW / src.getWidth(), (double) targetH / src.getHeight());
+            int scaledW = (int) Math.ceil(src.getWidth() * scale);
+            int scaledH = (int) Math.ceil(src.getHeight() * scale);
+            int x = (targetW - scaledW) / 2;
+            int y = (targetH - scaledH) / 2;
+
+            BufferedImage out = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = out.createGraphics();
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.drawImage(src, x, y, scaledW, scaledH, null);
+            g2.dispose();
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

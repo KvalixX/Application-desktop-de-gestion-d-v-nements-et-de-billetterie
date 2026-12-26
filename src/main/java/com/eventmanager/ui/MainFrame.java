@@ -27,6 +27,7 @@ public class MainFrame extends JFrame {
     private TicketsPanel ticketsPanel;
     private ClientsPanel clientsPanel;
     private SallesPanel sallesPanel;
+    private CategoriesPanel categoriesPanel;
     private ReportsPanel reportsPanel;
     private SettingsPanel settingsPanel;
 
@@ -115,7 +116,9 @@ public class MainFrame extends JFrame {
         rightPanel.setOpaque(false);
 
         if (currentUser.isAdmin()) {
-            JButton checkInBtn = UIUtils.createPrimaryButton("🎟️ Scanner Billet");
+            JButton checkInBtn = UIUtils.createPrimaryButton("Scanner Billet");
+            checkInBtn.setIcon(UIUtils.createIcon("tickets", Color.WHITE, 14));
+            checkInBtn.setIconTextGap(6);
             checkInBtn.setFont(UIUtils.fontSmallBold());
             checkInBtn.setBorder(new EmptyBorder(4, 8, 4, 8));
             checkInBtn.addActionListener(e -> {
@@ -189,6 +192,7 @@ public class MainFrame extends JFrame {
             addNavItem(sidebar, "Reservations", "reservations");
             addNavItem(sidebar, "Clients", "clients");
             addNavItem(sidebar, "Salles", "salles");
+            addNavItem(sidebar, "Catégories", "categories");
             addNavItem(sidebar, "Reports", "reports");
             sidebar.add(Box.createVerticalGlue());
             addNavItem(sidebar, "Settings", "settings");
@@ -241,12 +245,14 @@ public class MainFrame extends JFrame {
             ticketsPanel = new TicketsPanel();
             clientsPanel = new ClientsPanel();
             sallesPanel = new SallesPanel();
+            categoriesPanel = new CategoriesPanel();
             reportsPanel = new ReportsPanel();
 
             contentPanel.add(dashboardPanel, "Dashboard");
             contentPanel.add(ticketsPanel, "Tickets");
             contentPanel.add(clientsPanel, "Clients");
             contentPanel.add(sallesPanel, "Salles");
+            contentPanel.add(categoriesPanel, "Catégories");
             contentPanel.add(reportsPanel, "Reports");
         }
     }
@@ -282,6 +288,9 @@ public class MainFrame extends JFrame {
                 break;
             case "Salles":
                 if (sallesPanel != null) sallesPanel.refreshData();
+                break;
+            case "Catégories":
+                if (categoriesPanel != null) categoriesPanel.refreshData();
                 break;
             case "Reports":
                 if (reportsPanel != null) reportsPanel.refreshData();
